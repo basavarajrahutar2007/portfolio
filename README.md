@@ -398,6 +398,94 @@ notify pgrst, 'reload schema';
 Test from a private/incognito window (so you are signed out) — the form should
 now save and the message should appear in the inbox.
 
+### One-shot repair (recommended if anything is still off)
+
+This safe-to-re-run script fixes all four common setup gaps at once:
+
+```sql
+-- 1. Anonymous visitors may INSERT (but not read) messages
+grant usage on schema public to anon, authenticated;
+grant insert on public.messages to anon;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
+drop policy if exists "Anyone can send a message" on public.messages;
+create policy "Anyone can send a message"
+  on public.messages
+  for insert
+  to anon, authenticated
+  with check (is_read = false);
+
+-- 2. Make your FIRST auth user the administrator, with username "basavaraj"
+insert into public.admins (email)
+select email from auth.users order by created_at asc limit 1
+on conflict (email) do nothing;
+
+insert into public.admin_profiles (id, username, display_name)
+select id, 'basavaraj', 'Basavaraj'
+from auth.users order by created_at asc limit 1
+on conflict (id) do update
+  set username = excluded.username,
+      display_name = excluded.display_name,
+      updated_at = now();
+
+-- 3. Strict email format at the database level
+alter table public.messages drop constraint if exists messages_email_shape;
+alter table public.messages add constraint messages_email_shape
+  check (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]{2,}$');
+
+-- 4. Delete my automated diagnostic rows
+delete from public.messages
+where email in ('anontest@example.com', 'finaltest@gmail.com')
+   or name ilike 'Rapid test%';
+
+notify pgrst, 'reload schema';
+```
+
+If your account is not the oldest auth user (for example, you created a test
+account first), replace the two `select email from auth.users order by created_at asc limit 1`
+lines with `select email from auth.users where email = 'your@email.com'`.
+
+Verify afterwards:
+
+```sql
+select email from public.admins;
+select username from public.admin_profiles;
+select email from auth.users;
+```
+
+### Why did messages arrive only sometimes?
+
+The form has two delivery paths: the **inbox** (Supabase) and an **email
+fallback** (FormSubmit). An older version showed the same “message received”
+text for both, so a message delivered by email looked like it had vanished.
+The page now:
+
+1. Retries the Supabase save once on a flaky connection.
+2. Only falls back to email if the retry also fails.
+3. Tells the visitor which path was used (“in my inbox” vs “emailed to me”).
+
+Other causes of intermittent delivery, now fixed:
+
+- **Stale cached JavaScript** from an earlier deployment — hard-refresh the
+  live site with `Ctrl+F5` (or `Cmd+Shift+R` on Mac) after every push.
+- **Spam trap autofill** — the hidden field was renamed to a random name so
+  mobile autofill cannot fill it and silently discard a real message.
+- **Anonymous permission** — the visitor role now has `INSERT` and the correct
+  policy (step 1 above).
+
+### Email checking: what “real email” means
+
+The form now rejects malformed addresses, disposable inboxes
+(mailinator, 10minutemail, yopmail…), example test domains, and common
+misspellings (`gmial.com`, `gmail.con`, `yahoo.co`…). It also asks public DNS
+whether the domain has mail servers, so `name@gmial.com` or `name@fake.xyz`
+cannot slip through.
+
+One honest limitation: **no website can prove a specific mailbox exists**
+without sending it a confirmation link. The DNS check proves the *domain*
+accepts mail. If you want true mailbox verification, add a double opt-in
+confirmation email — tell me and I can wire that up.
+
 ---
 
 ## 12. Customising

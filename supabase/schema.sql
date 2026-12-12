@@ -69,6 +69,11 @@ create table if not exists public.messages (
 
 alter table public.messages enable row level security;
 
+-- Reject malformed email addresses even if someone calls the API directly.
+alter table public.messages drop constraint if exists messages_email_shape;
+alter table public.messages add constraint messages_email_shape
+  check (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]{2,}$');
+
 create index if not exists messages_created_at_idx
   on public.messages (created_at desc);
 

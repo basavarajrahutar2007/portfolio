@@ -282,6 +282,126 @@
     var SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
     var sdkPromise = null;
 
+    /* ----------------------- Email validation ------------------------ */
+    var EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+
+    /* Throw-away inboxes and obvious test domains. */
+    var BLOCKED_EMAIL_DOMAINS = {
+      'example.com': 1, 'example.org': 1, 'example.net': 1,
+      'test.com': 1, 'invalid': 1, 'localhost': 1,
+      'mailinator.com': 1, 'guerrillamail.com': 1, 'guerrillamail.net': 1,
+      'sharklasers.com': 1, '10minutemail.com': 1, 'tempmail.com': 1,
+      'temp-mail.org': 1, 'yopmail.com': 1, 'yopmail.net': 1,
+      'dispostable.com': 1, 'trashmail.com': 1, 'getnada.com': 1,
+      'maildrop.cc': 1, 'fakeinbox.com': 1, 'throwawaymail.com': 1,
+      'mailnesia.com': 1, 'mintemail.com': 1, 'spamgourmet.com': 1,
+      'emailondeck.com': 1, 'moakt.com': 1, 'burnermail.io': 1,
+      'mytemp.email': 1, 'tempmailo.com': 1, 'mailcatch.com': 1
+    };
+
+    /* Catch the most common misspellings instead of silently emailing nobody. */
+    var EMAIL_TYPOS = {
+      'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmil.com': 'gmail.com',
+      'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com',
+      'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com',
+      'yaho.com': 'yahoo.com', 'yahoo.co': 'yahoo.com', 'yahoo.con': 'yahoo.com',
+      'yhaoo.com': 'yahoo.com',
+      'hotmal.com': 'hotmail.com', 'hotmai.com': 'hotmail.com',
+      'hotmail.co': 'hotmail.com',
+      'outlok.com': 'outlook.com', 'outllok.com': 'outlook.com',
+      'outlook.co': 'outlook.com',
+      'icloud.co': 'icloud.com', 'iclod.com': 'icloud.com',
+      'protonmai.com': 'protonmail.com'
+    };
+
+    function checkEmail(value) {
+      var email = String(value || '').trim();
+
+      if (!EMAIL_RE.test(email)) {
+        return { ok: false, message: 'Please enter a valid email address, like you@example.com.' };
+      }
+
+      var at = email.lastIndexOf('@');
+      var domain = email.slice(at + 1).toLowerCase();
+
+      if (BLOCKED_EMAIL_DOMAINS[domain]) {
+        return {
+          ok: false,
+          message: 'Please use a real email inbox — temporary and example addresses are not accepted.'
+        };
+      }
+
+      if (EMAIL_TYPOS[domain]) {
+        return {
+          ok: false,
+          message: 'That domain looks like a typo. Did you mean “@' + EMAIL_TYPOS[domain] + '”?'
+        };
+      }
+
+      return { ok: true, email: email, domain: domain };
+    }
+
+    /* Ask Google's public DNS whether the domain has mail servers (MX)
+       or at least an address record. Fails open if the lookup cannot run. */
+    function domainAcceptsMail(domain) {
+      if (!window.fetch || !window.AbortController || !domain) return Promise.resolve(true);
+
+      var controller = new AbortController();
+      var timer = window.setTimeout(function () { controller.abort(); }, 4000);
+
+      function lookup(type) {
+        return fetch(
+          'https://dns.google/resolve?name=' + encodeURIComponent(domain) + '&type=' + type,
+          { signal: controller.signal }
+        )
+          .then(function (response) { return response.json(); })
+          .then(function (data) {
+            return !!(data && Array.isArray(data.Answer) && data.Answer.length > 0);
+          });
+      }
+
+      return lookup('MX')
+        .then(function (hasMx) {
+          return hasMx ? true : lookup('A');
+        })
+        .catch(function () {
+          // Offline, blocked, or DNS API down: do not punish the visitor.
+          return true;
+        })
+        .then(function (ok) {
+          window.clearTimeout(timer);
+          return ok;
+        });
+    }
+
+    function delay(ms) {
+      return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
+    }
+
+    /* Supabase first (goes to the admin inbox), email as a safety net. */
+    function sendMessage(payload) {
+      var useSupabase = typeof window.BR_SUPABASE_READY === 'function' && window.BR_SUPABASE_READY();
+
+      if (!useSupabase) {
+        return sendWithFormSubmit(payload).then(function () { return 'email'; });
+      }
+
+      return sendWithSupabase(payload)
+        .then(function () { return 'supabase'; })
+        .catch(function (firstError) {
+          // One retry covers a dropped mobile connection.
+          return delay(700)
+            .then(function () { return sendWithSupabase(payload); })
+            .then(function () { return 'supabase'; })
+            .catch(function (secondError) {
+              // Never lose the message: email it as a last resort.
+              return sendWithFormSubmit(payload)
+                .then(function () { return 'email'; })
+                .catch(function () { throw secondError || firstError; });
+            });
+        });
+    }
+
     function setFormStatus(kind, text, allowLink) {
       if (!formStatus) return;
       formStatus.className = 'form-status' + (kind ? ' ' + kind : '');
@@ -396,7 +516,7 @@
         new FormData(form).forEach(function (value, key) { payload[key] = value; });
 
         // Spam trap: bots fill every field. Pretend it worked and do nothing.
-        if (payload._honey) {
+        if (payload.br_hp_7f3k) {
           form.reset();
           setFormStatus('success', 'Thank you! Your message has been received.');
           return;
@@ -412,6 +532,13 @@
           return;
         }
 
+        var emailCheck = checkEmail(payload.email);
+        if (!emailCheck.ok) {
+          setFormStatus('error', emailCheck.message);
+          return;
+        }
+        payload.email = emailCheck.email;
+
         if (!window.fetch || !window.FormData) {
           // Very old browser: let the normal HTML form post take over.
           return;
@@ -423,39 +550,52 @@
           submitBtn.disabled = true;
           submitBtn.textContent = 'Sending…';
         }
-        setFormStatus('', 'Sending your message…');
+        setFormStatus('', 'Checking the email address…');
 
-        var useSupabase = typeof window.BR_SUPABASE_READY === 'function' && window.BR_SUPABASE_READY();
-        var request = useSupabase ? sendWithSupabase(payload) : sendWithFormSubmit(payload);
-
-        request
-          .then(function () {
-            form.reset();
-            setFormStatus('success', 'Thank you! Your message is in my inbox — I will get back to you soon.');
-          })
-          .catch(function (error) {
-            if (window.console) console.error('[contact form]', error);
-
-            // If the Supabase library itself could not load, the message was
-            // never inserted — so it is safe to deliver it by email instead.
-            var message = String((error && error.message) || '');
-            var libraryFailed = useSupabase && /library|configured/i.test(message);
-
-            if (libraryFailed) {
-              return sendWithFormSubmit(payload).then(function () {
-                form.reset();
-                setFormStatus('success', 'Thank you! Your message is in my inbox — I will get back to you soon.');
-              }).catch(function () {
-                setFormStatus('error', '', true);
-              });
+        domainAcceptsMail(emailCheck.domain)
+          .then(function (acceptsMail) {
+            if (!acceptsMail) {
+              var badDomain = new Error('Email domain cannot receive mail.');
+              badDomain.userFacing = 'That email address cannot receive mail. Please check it and try again.';
+              throw badDomain;
             }
 
-            setFormStatus('error', '', true);
+            setFormStatus('', 'Sending your message…');
+            return sendMessage(payload);
+          })
+          .then(function (via) {
+            form.reset();
+            setFormStatus(
+              'success',
+              via === 'email'
+                ? 'Thank you! Your message was emailed to me and will reach me shortly.'
+                : 'Thank you! Your message is in my inbox — I will get back to you soon.'
+            );
+          })
+          .catch(function (error) {
+            if (error && error.userFacing) {
+              // Expected validation failure — no need for a console error.
+              setFormStatus('error', error.userFacing);
+            } else {
+              if (window.console) console.error('[contact form]', error);
+              setFormStatus('error', '', true);
+            }
           })
           .then(function () {
             finishSending(originalLabel);
           });
       });
+    }
+
+    // Warm up the Supabase library in the background so the first
+    // submission is fast even on a slow mobile connection.
+    if (typeof window.BR_SUPABASE_READY === 'function' && window.BR_SUPABASE_READY()) {
+      var warmSupabase = function () { loadSupabaseSdk().catch(function () {}); };
+      if (window.requestIdleCallback) {
+        window.requestIdleCallback(warmSupabase, { timeout: 3000 });
+      } else {
+        window.setTimeout(warmSupabase, 1500);
+      }
     }
 
     /* ------------------------------ Year ------------------------------- */
