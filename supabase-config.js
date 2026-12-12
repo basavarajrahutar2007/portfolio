@@ -16,10 +16,10 @@
 
 window.BR_SUPABASE = {
   // Example: "https://abcdefghijklmnop.supabase.co"
-  url: "https://YOUR-PROJECT-REF.supabase.co",
+  url: "https://vdpwnznjgwrpbpiyqgpd.supabase.co",
 
   // Example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...."
-  anonKey: "YOUR-ANON-PUBLIC-KEY",
+  anonKey: "sb_publishable_yRQHH0uXq1dNac7MUYV3cw_aobEXX2m",
 
   /* -------------------------------------------------------
      Admin sign-in details
