@@ -67,7 +67,7 @@ No build step, no `npm install`, no framework. It is plain HTML, CSS and JavaScr
 2. Click **Add user → Create new user**.
 3. Use exactly:
 
-   - **Email:** `basavarajrahatar@gmail.com`
+   - **Email:** `basavarajrahutar@gmail.com`
    - **Password:** the password you chose (the one from our chat)
    - Turn **Auto Confirm User** ON (or confirm the email afterwards from the user menu).
 
@@ -79,14 +79,14 @@ open the three-dot menu next to the user → **Confirm email**.
 ### Give the user the username "Basavaraj"
 
 The database trigger creates your profile from the email, so its username would
-temporarily be `basavarajrahatar`. Run this once in **SQL Editor → New query**:
+temporarily be `basavarajrahutar`. Run this once in **SQL Editor → New query**:
 
 ```sql
 update public.admin_profiles
 set username = 'basavaraj', display_name = 'Basavaraj'
 where id = (
   select id from auth.users
-  where email = 'basavarajrahatar@gmail.com'
+  where email = 'basavarajrahutar@gmail.com'
 );
 ```
 
@@ -108,13 +108,13 @@ order by created_at;
 
 -- 2. Allow that email in, and give it the username
 insert into public.admins (email)
-values ('basavarajrahatar@gmail.com')   -- <-- your exact auth email
+values ('basavarajrahutar@gmail.com')   -- <-- your exact auth email
 on conflict (email) do nothing;
 
 insert into public.admin_profiles (id, username, display_name)
 select id, 'basavaraj', 'Basavaraj'
 from auth.users
-where lower(email) = lower('basavarajrahatar@gmail.com')  -- <-- same email
+where lower(email) = lower('basavarajrahutar@gmail.com')  -- <-- same email
 on conflict (id) do update
   set username = excluded.username,
       display_name = excluded.display_name,
@@ -158,7 +158,7 @@ that account cannot read your messages, and the admin page signs it out.
 window.BR_SUPABASE = {
   url: "https://abcdefghijklmnop.supabase.co",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
-  adminEmail: "basavarajrahatar@gmail.com",
+  adminEmail: "basavarajrahutar@gmail.com",
   loginUsername: "basavaraj",
   siteUrl: ""
 };
@@ -359,7 +359,7 @@ and the profile is recreated automatically on the next login.
 | --- | --- |
 | Admin page says "Connect Supabase" | `supabase-config.js` still has the placeholders. Paste the URL and anon key. |
 | "Could not reach Supabase" | Check the Project URL. Disable ad-blockers/VPN for `*.supabase.co`. |
-| "Wrong username or password" | Use the email `basavarajrahatar@gmail.com` instead of the username to test. Check the user exists and is confirmed. |
+| "Wrong username or password" | Use the email `basavarajrahutar@gmail.com` instead of the username to test. Check the user exists and is confirmed. |
 | "This account is not on the administrator list" | Login worked, but the `public.admins` table does not contain your auth user's exact email. Run the SQL in section 4 ("Give the user the username") and the snippet below. |
 | "This account is not confirmed" | Authentication → Users → user menu → **Confirm email**. |
 | "The database tables are missing" | Run `supabase/schema.sql` again in the SQL Editor. |
@@ -387,7 +387,7 @@ and the profile is recreated automatically on the next login.
 
 - [ ] Supabase project created
 - [ ] `supabase/schema.sql` run successfully
-- [ ] Admin user created with `basavarajrahatar@gmail.com` + your password, and confirmed
+- [ ] Admin user created with `basavarajrahutar@gmail.com` + your password, and confirmed
 - [ ] Public sign-ups turned off
 - [ ] Project URL + anon key pasted into `supabase-config.js`
 - [ ] Files pushed to GitHub

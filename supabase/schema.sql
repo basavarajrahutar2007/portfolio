@@ -264,7 +264,7 @@ notify pgrst, 'reload schema';
 --
 -- Next steps:
 --   1. Authentication -> Users -> Add user
---      email:    basavarajrahatar@gmail.com
+--      email:    basavarajrahutar@gmail.com
 --      password: (the password you chose)
 --      "Auto Confirm User" = ON
 --   2. Make the username "Basavaraj" work. Run this once:

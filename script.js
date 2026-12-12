@@ -278,7 +278,7 @@
     var submitBtn = $('submitBtn');
     var sending = false;
 
-    var FORM_ENDPOINT = 'https://formsubmit.co/ajax/basavarajrahatar@gmail.com';
+    var FORM_ENDPOINT = 'https://formsubmit.co/ajax/basavarajrahutar@gmail.com';
     var SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
     var sdkPromise = null;
 
@@ -287,7 +287,7 @@
       formStatus.className = 'form-status' + (kind ? ' ' + kind : '');
       if (allowLink) {
         formStatus.innerHTML = 'Could not send right now. Please email me at ' +
-          '<a href="mailto:basavarajrahatar@gmail.com">basavarajrahatar@gmail.com</a>.';
+          '<a href="mailto:basavarajrahutar@gmail.com">basavarajrahutar@gmail.com</a>.';
       } else {
         formStatus.textContent = text || '';
       }

@@ -31,7 +31,7 @@ window.BR_SUPABASE = {
      If you later change the email of the auth user in
      Supabase, update adminEmail here too.
      ------------------------------------------------------- */
-  adminEmail: "basavarajrahatar@gmail.com",
+  adminEmail: "basavarajrahutar@gmail.com",
   loginUsername: "basavaraj",
 
   // Optional: your live site, used only for helpful messages.
