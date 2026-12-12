@@ -364,11 +364,39 @@ and the profile is recreated automatically on the next login.
 | "This account is not confirmed" | Authentication → Users → user menu → **Confirm email**. |
 | "The database tables are missing" | Run `supabase/schema.sql` again in the SQL Editor. |
 | Contact form shows an email link | Supabase insert failed. Check the schema, the policies, and the browser console. The message may still have arrived by FormSubmit. |
+| Messages from visitors don't appear, but your own do | You submit while signed in (`authenticated`); visitors are `anon`. Run `grant insert on public.messages to anon;` and `grant usage, select on all sequences in schema public to anon, authenticated;` (see README troubleshooting, "anonymous insert"). |
 | "new row violates row-level security policy" | Re-run `supabase/schema.sql`; the insert policy is missing or `is_read` was sent by an old cached JS file. Hard-refresh with `Ctrl+F5`. |
 | "permission denied for function is_admin" | Re-run the grants at the end of `schema.sql`. |
 | `/admin` shows 404 on Vercel | Make sure `admin.html` was pushed. `cleanUrls` is already enabled. |
 | CSS looks fine locally but broken on Vercel | File names are lowercase and must match exactly (Linux is case-sensitive). |
 | Old config still used after editing | Hard-refresh (`Ctrl+F5`), or wait for the Vercel deployment to finish. |
+
+### Repair: visitors cannot submit the form
+
+Symptom: your own test messages appear in the inbox, but messages from friends
+do not. Your browser is signed in as the admin (`authenticated`), while friends
+are anonymous visitors (`anon`). If the `anon` grant is missing, their inserts
+are rejected with `42501 permission denied for table messages`.
+
+Run this once in **SQL Editor**:
+
+```sql
+grant usage on schema public to anon, authenticated;
+grant insert on public.messages to anon;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
+drop policy if exists "Anyone can send a message" on public.messages;
+create policy "Anyone can send a message"
+  on public.messages
+  for insert
+  to anon, authenticated
+  with check (is_read = false);
+
+notify pgrst, 'reload schema';
+```
+
+Test from a private/incognito window (so you are signed out) — the form should
+now save and the message should appear in the inbox.
 
 ---
 
