@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#14120f" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="description" content="Private admin area." />
+
+  <title>Admin · Basavaraj Rahutar</title>
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314120f'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,serif' font-size='26' fill='%23d6a45b'%3EBR%3C/text%3E%3C/svg%3E" />
+
+  <!-- Apply saved theme before paint -->
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('br-theme') === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#f4efe6');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap"
+    rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  </noscript>
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+
+<body class="admin-body">
+  <a class="skip-link" href="#adminMain">Skip to content</a>
+
+  <div class="admin-bg" aria-hidden="true">
+    <div class="admin-bg__glow admin-bg__glow--a"></div>
+    <div class="admin-bg__glow admin-bg__glow--b"></div>
+  </div>
+
+  <header class="admin-topbar">
+    <a href="index.html" class="brand" aria-label="Back to portfolio">
+      <span class="brand__stone" aria-hidden="true">BR</span>
+      <span class="brand__name">Basavaraj <span>Admin</span></span>
+    </a>
+
+    <div class="admin-topbar__actions">
+      <button class="theme-btn" id="adminThemeBtn" aria-label="Switch to light theme" title="Toggle theme" type="button">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </svg>
+      </button>
+
+      <a href="index.html" class="btn btn--ghost btn--small admin-view-site">
+        View site <span aria-hidden="true">↗</span>
+      </a>
+
+      <button id="signOutBtn" class="btn btn--ghost btn--small" type="button" hidden>
+        Sign out
+      </button>
+    </div>
+  </header>
+
+  <main id="adminMain" class="admin-main" tabindex="-1">
+    <div class="admin-shell">
+
+      <noscript>
+        <section class="admin-card admin-setup">
+          <span class="admin-kicker">JavaScript required</span>
+          <h1>Please enable JavaScript</h1>
+          <p class="admin-muted">This private area needs JavaScript to talk to Supabase securely. The public portfolio works without it.</p>
+        </section>
+      </noscript>
+
+      <!-- ============ SETUP NOTICE (config not filled in) ============ -->
+      <section id="setupNotice" class="admin-card admin-setup" hidden>
+        <span class="admin-kicker">One step left</span>
+        <h1>Connect <em>Supabase</em></h1>
+        <p class="admin-muted">
+          The admin area is built, but <code>supabase-config.js</code> still has placeholder values.
+          Fill them in and refresh this page.
+        </p>
+
+        <ol class="admin-steps">
+          <li>Open your Supabase project.</li>
+          <li>Go to <strong>Project Settings → API</strong>.</li>
+          <li>Copy the <strong>Project URL</strong> and the <strong>anon / public</strong> key.</li>
+          <li>Paste them into <code>supabase-config.js</code>.</li>
+          <li>Run <code>supabase/schema.sql</code> in the SQL Editor, then create your user in <strong>Authentication → Users</strong>.</li>
+        </ol>
+
+        <p class="admin-muted">
+          Full click-by-click instructions are in <code>README.md</code>.
+        </p>
+      </section>
+
+      <!-- ============ FATAL NOTICE (SDK could not load) ============ -->
+      <section id="fatalNotice" class="admin-card admin-setup" hidden>
+        <span class="admin-kicker">Connection problem</span>
+        <h1>The Supabase library <em>could not load</em></h1>
+        <p class="admin-muted">
+          Check your internet connection, then refresh. If you are on a network that blocks
+          <code>cdn.jsdelivr.net</code>, allow it or use a different connection.
+        </p>
+        <button class="btn btn--primary" type="button" onclick="location.reload()">Try again</button>
+      </section>
+
+      <!-- ============ LOGIN ============ -->
+      <section id="loginView" class="admin-login" hidden>
+        <div class="admin-login__card">
+          <span class="admin-kicker">Private area</span>
+          <h1>Admin <em>sign in</em></h1>
+          <p class="admin-muted admin-login__intro">
+            Sign in with your username or email. Visitors never see this page.
+          </p>
+
+          <form id="loginForm" autocomplete="on">
+            <div class="form-field">
+              <label for="loginUser">Username or email</label>
+              <input
+                type="text"
+                id="loginUser"
+                name="loginUser"
+                placeholder="Basavaraj"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="loginPass">Password</label>
+              <div class="pass-wrap">
+                <input
+                  type="password"
+                  id="loginPass"
+                  name="loginPass"
+                  placeholder="Your password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button type="button" class="pass-toggle" data-target="loginPass" aria-label="Show password">Show</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--full" id="loginBtn">
+              Sign in <span class="btn__arrow" aria-hidden="true">↗</span>
+            </button>
+
+            <p class="form-status" id="loginStatus" role="status" aria-live="polite"></p>
+          </form>
+
+          <p class="admin-help">
+            Forgot your password? Reset it from
+            <strong>Supabase → Authentication → Users</strong>, or change it here after signing in.
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ DASHBOARD ============ -->
+      <section id="dashboardView" hidden>
+        <header class="admin-head">
+          <div class="admin-head__text">
+            <span class="admin-kicker">Dashboard</span>
+            <h1>Welcome, <em id="dashName">Basavaraj</em></h1>
+            <p class="admin-muted" id="dashEmail"></p>
+          </div>
+
+          <div class="admin-head__actions">
+            <button id="refreshBtn" class="btn btn--ghost btn--small" type="button">
+              <span aria-hidden="true">↻</span> Refresh
+            </button>
+          </div>
+        </header>
+
+        <div class="admin-stats" aria-label="Message statistics">
+          <div class="admin-stat">
+            <span>Total messages</span>
+            <strong id="statTotal">0</strong>
+          </div>
+          <div class="admin-stat admin-stat--accent">
+            <span>Unread</span>
+            <strong id="statUnread">0</strong>
+          </div>
+          <div class="admin-stat">
+            <span>Today</span>
+            <strong id="statToday">0</strong>
+          </div>
+        </div>
+
+        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button type="button" class="admin-tab active" role="tab" data-tab="messages" aria-selected="true" aria-controls="messagesPanel">
+            Messages
+          </button>
+          <button type="button" class="admin-tab" role="tab" data-tab="account" aria-selected="false" aria-controls="accountPanel">
+            Account
+          </button>
+        </div>
+
+        <!-- ---------- MESSAGES ---------- -->
+        <div id="messagesPanel" role="tabpanel" aria-label="Messages">
+          <div class="admin-toolbar">
+            <label class="admin-checkbox">
+              <input type="checkbox" id="unreadOnly" />
+              <span>Unread only</span>
+            </label>
+
+            <button id="markAllBtn" class="admin-linkbtn" type="button" hidden>
+              Mark all as read
+            </button>
+          </div>
+
+          <div id="adminAlert" class="admin-alert" role="status" aria-live="polite" hidden></div>
+          <div id="messagesLoading" class="admin-loading" hidden>Loading messages…</div>
+
+          <div id="messagesList" class="messages"></div>
+
+          <div id="messagesEmpty" class="admin-empty" hidden>
+            <span class="admin-empty__icon" aria-hidden="true">✧</span>
+            <h2>No messages yet</h2>
+            <p>When someone uses the contact form, it will appear here.</p>
+          </div>
+        </div>
+
+        <!-- ---------- ACCOUNT ---------- -->
+        <div id="accountPanel" role="tabpanel" aria-label="Account" hidden>
+          <div class="admin-grid">
+            <section class="admin-card">
+              <h2>Profile</h2>
+              <p class="admin-muted">
+                Your username works on the sign-in screen. Changing it here does not change your email.
+              </p>
+
+              <form id="profileForm">
+                <div class="form-field">
+                  <label for="profileUsername">Username</label>
+                  <input
+                    type="text"
+                    id="profileUsername"
+                    name="username"
+                    pattern="[A-Za-z0-9._-]{3,32}"
+                    minlength="3"
+                    maxlength="32"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    required
+                  />
+                  <p class="field-hint">3–32 characters: letters, numbers, dot, underscore or hyphen.</p>
+                </div>
+
+                <div class="form-field">
+                  <label for="profileDisplayName">Display name</label>
+                  <input
+                    type="text"
+                    id="profileDisplayName"
+                    name="displayName"
+                    maxlength="60"
+                    autocomplete="name"
+                  />
+                </div>
+
+                <button type="submit" class="btn btn--primary btn--small" id="profileSaveBtn">
+                  Save profile
+                </button>
+                <p class="form-status" id="profileStatus" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+
+            <section class="admin-card">
+              <h2>Change password</h2>
+              <p class="admin-muted">
+                Use at least 8 characters. You stay signed in after changing it.
+              </p>
+
+              <form id="passwordForm">
+                <div class="form-field">
+                  <label for="currentPassword">Current password</label>
+                  <div class="pass-wrap">
+                    <input type="password" id="currentPassword" autocomplete="current-password" required />
+                    <button type="button" class="pass-toggle" data-target="currentPassword" aria-label="Show password">Show</button>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="newPassword">New password</label>
+                  <div class="pass-wrap">
+                    <input type="password" id="newPassword" minlength="8" autocomplete="new-password" required />
+                    <button type="button" class="pass-toggle" data-target="newPassword" aria-label="Show password">Show</button>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="confirmPassword">Confirm new password</label>
+                  <div class="pass-wrap">
+                    <input type="password" id="confirmPassword" minlength="8" autocomplete="new-password" required />
+                    <button type="button" class="pass-toggle" data-target="confirmPassword" aria-label="Show password">Show</button>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn--primary btn--small" id="passwordSaveBtn">
+                  Update password
+                </button>
+                <p class="form-status" id="passwordStatus" role="status" aria-live="polite"></p>
+              </form>
+
+              <div class="admin-note">
+                <strong>Tip:</strong> after changing your password, other devices stay signed in.
+                Use <em>Sign out</em> on any device you no longer use.
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="admin-footer">
+    <div class="admin-shell admin-footer__inner">
+      <span>© <span id="year"></span> Basavaraj Rahutar</span>
+      <span class="admin-footer__note">Private admin area · not indexed by search engines</span>
+    </div>
+  </footer>
+
+  <!-- Order matters: config, then Supabase SDK, then admin logic. -->
+  <script src="supabase-config.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="admin.js" defer></script>
+</body>
+</html>
