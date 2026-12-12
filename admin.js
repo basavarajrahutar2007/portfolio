@@ -238,7 +238,7 @@
       return 'No account uses that username. Try your email address instead.';
     }
     if (/Invalid login credentials/i.test(message)) {
-      return 'Wrong username or password. Please try again.';
+      return 'Wrong username or password. If you just set this up, open Supabase → Authentication → Users and make sure the user exists and is confirmed.';
     }
     if (/Email not confirmed/i.test(message)) {
       return 'This account is not confirmed. In Supabase, open Authentication → Users and confirm the email.';

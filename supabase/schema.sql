@@ -23,7 +23,7 @@ create table if not exists public.admins (
 );
 
 insert into public.admins (email)
-values ('basavarajrahatar@gmail.com')
+values ('basavarajrahutar@gmail.com')
 on conflict (email) do nothing;
 
 alter table public.admins enable row level security;
@@ -269,10 +269,10 @@ notify pgrst, 'reload schema';
 --      "Auto Confirm User" = ON
 --   2. Make the username "Basavaraj" work. Run this once:
 --        update public.admin_profiles
---        set username = 'basavaraj', display_name = 'Basavaraj'
+--        set username = 'basavaraj', display_name = 'Username'
 --        where id = (
 --          select id from auth.users
---          where email = 'basavarajrahatar@gmail.com'
+--          where email = 'basavarajrahutar@gmail.com'
 --        );
 --   3. Authentication -> Sign In / Providers -> Email
 --      Turn OFF "Allow new users to sign up".
