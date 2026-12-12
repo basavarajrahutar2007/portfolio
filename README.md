@@ -92,6 +92,38 @@ where id = (
 
 Now the username **Basavaraj** (typed in any capitalisation) works on its own.
 
+### If you get "not on the administrator list"
+
+Signing in and being sent straight back out means the `public.admins`
+allow-list does not contain your auth user's email. This happens if the user
+was created with a slightly different email (for example `rahutar` instead of
+`rahatar`). Run this in **SQL Editor**, replacing the email with the exact one
+shown in **Authentication → Users**:
+
+```sql
+-- 1. See every auth user and its email
+select id, email, email_confirmed_at
+from auth.users
+order by created_at;
+
+-- 2. Allow that email in, and give it the username
+insert into public.admins (email)
+values ('basavarajrahatar@gmail.com')   -- <-- your exact auth email
+on conflict (email) do nothing;
+
+insert into public.admin_profiles (id, username, display_name)
+select id, 'basavaraj', 'Basavaraj'
+from auth.users
+where lower(email) = lower('basavarajrahatar@gmail.com')  -- <-- same email
+on conflict (id) do update
+  set username = excluded.username,
+      display_name = excluded.display_name,
+      updated_at = now();
+```
+
+You must keep the **same email in both places**. The username only decides what
+you type on the login screen; `public.admins` decides who can read the inbox.
+
 > **Why the email?** Supabase Auth signs in with an email internally.
 > The admin page lets you type the username **Basavaraj**, and it maps it to this email
 > automatically. You never type the email on a normal day.
@@ -328,6 +360,7 @@ and the profile is recreated automatically on the next login.
 | Admin page says "Connect Supabase" | `supabase-config.js` still has the placeholders. Paste the URL and anon key. |
 | "Could not reach Supabase" | Check the Project URL. Disable ad-blockers/VPN for `*.supabase.co`. |
 | "Wrong username or password" | Use the email `basavarajrahatar@gmail.com` instead of the username to test. Check the user exists and is confirmed. |
+| "This account is not on the administrator list" | Login worked, but the `public.admins` table does not contain your auth user's exact email. Run the SQL in section 4 ("Give the user the username") and the snippet below. |
 | "This account is not confirmed" | Authentication → Users → user menu → **Confirm email**. |
 | "The database tables are missing" | Run `supabase/schema.sql` again in the SQL Editor. |
 | Contact form shows an email link | Supabase insert failed. Check the schema, the policies, and the browser console. The message may still have arrived by FormSubmit. |

@@ -392,7 +392,7 @@
     // signed out instead of seeing the private inbox.
     client.rpc('is_admin').then(function (result) {
       if (!result.error && result.data === false) {
-        forceSignOut('This account is not an administrator.');
+        forceSignOut('This account is not on the administrator list. Add its exact email to the public.admins table in Supabase (see README, section 4).');
         return;
       }
       beginLoads();
