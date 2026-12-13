@@ -1,85 +1,333 @@
-# Basavaraj Rahutar — Portfolio + Supabase Backend
+# Basavaraj Rahutar · Portfolio & Admin Dashboard
 
-A responsive portfolio (phone / tablet / laptop / desktop) with a real backend:
+A handcrafted personal portfolio for **Basavaraj Rahutar**, a BCA student and aspiring web
+developer. It is fully responsive, has a dark/light theme, a Supabase-backed contact form,
+and a private admin dashboard for reading messages and managing the account.
 
-- **Public site** — the portfolio everyone can visit.
-- **Contact form** — saves messages to **Supabase**, with an automatic email fallback.
-- **Private admin page** — sign in, read messages, mark them read, delete them, change your password and username.
-- **Security** — Supabase Row Level Security. Only your account can read the inbox.
+No framework, no build step — just HTML, CSS and JavaScript, deployed on Vercel.
 
-No build step, no `npm install`, no framework. It is plain HTML, CSS and JavaScript, and it deploys on Vercel as a static site.
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=111)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=111)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+
+**Live site:** [portfolio-nine-blue-fyavjss07g.vercel.app](https://portfolio-nine-blue-fyavjss07g.vercel.app)
+
+**Admin:** [`/admin`](https://portfolio-nine-blue-fyavjss07g.vercel.app/admin) — private, password-protected, not indexed by search engines.
+
+![Portfolio preview](docs/preview.jpg)
 
 ---
 
-## 1. What is in this folder
+## Contents
 
-| File | Purpose |
+- [What this project is](#what-this-project-is)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Run it locally](#run-it-locally)
+- [Adding a project](#adding-a-project)
+- [Editing other content](#editing-other-content)
+- [Backend setup (Supabase)](#backend-setup-supabase)
+- [Admin panel guide](#admin-panel-guide)
+- [How email validation works](#how-email-validation-works)
+- [Security model](#security-model)
+- [Deploy to Vercel](#deploy-to-vercel)
+- [Troubleshooting](#troubleshooting)
+- [Customising](#customising)
+- [Roadmap](#roadmap)
+- [License](#license)
+- [Contact](#contact)
+- [Before-publish checklist](#before-publish-checklist)
+
+---
+
+## What this project is
+
+The site has two halves:
+
+| Part | Who sees it | What it does |
+| --- | --- | --- |
+| **Public portfolio** (`index.html`) | Everyone | Presents who I am, my journey, skills and projects, with a contact form |
+| **Admin dashboard** (`admin.html`) | Only me | Sign in, read messages, mark them read, delete them, change username and password |
+
+The contact form saves messages to **Supabase** (a hosted Postgres database). If Supabase is
+unreachable, the form falls back to sending the message by email with **FormSubmit**, so a
+visitor's message is never lost.
+
+---
+
+## Features
+
+### Public portfolio
+
+- Responsive from **320 px phones** to large desktops — tested at 320, 360, 390, 414, 768,
+  1024 and 1440 px with no horizontal scrolling.
+- **Dark / light theme** remembered in `localStorage` (dark by default).
+- Typing animation, scroll reveals, scroll progress bar, mobile menu, smooth anchor links.
+- Accessible: skip link, visible focus styles, ARIA labels, reduced-motion support, semantic
+  headings.
+- Works without JavaScript for reading content; the contact form falls back to a normal
+  HTML form post.
+
+### Contact form
+
+- Saves to **Supabase** (`messages` table) with Row Level Security.
+- Retries once on a flaky connection, then falls back to **email**.
+- Tells the visitor which route was used: “in my inbox” vs “emailed to me”.
+- **Email checks:** format, disposable domains, typo detection, example/test domains, and a
+  live DNS lookup that the domain can receive mail.
+- Hidden honeypot field plus input length limits to reduce spam.
+
+### Admin dashboard
+
+- Sign in with **username or email**.
+- Inbox with total / unread / today counters.
+- Open a message to read it (automatically marks it read).
+- Mark read/unread, mark all as read, unread-only filter, delete.
+- Reply opens the visitor's address in your email app.
+- Account settings: change **username**, **display name** and **password**.
+- After a password change, this device stays signed in and other devices are signed out.
+
+### Security & privacy
+
+- **Row Level Security**: visitors can only *insert* messages. Only the admin email can read,
+  update or delete them.
+- An `admins` allow-list in the database decides who is an administrator — even if someone
+  creates an account, they cannot read the inbox.
+- The **anon/publishable key** is safe to be public; it is not a password.
+- The **service_role / secret** key is never used in this project.
+- `/admin` sends `noindex` headers and is disallowed in `robots.txt`.
+
+---
+
+## Tech stack
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Markup | HTML5 | Semantic, fast, no build step |
+| Styling | CSS3 (custom properties) | One stylesheet, themeable with CSS variables |
+| Behaviour | Vanilla JavaScript (ES5-friendly) | Works on older phones, no dependencies |
+| Database & auth | [Supabase](https://supabase.com) | Postgres + Row Level Security + email auth |
+| Email fallback | [FormSubmit](https://formsubmit.co) | Keeps the form working if the database is down |
+| Hosting | [Vercel](https://vercel.com) | Automatic deploys from GitHub, clean URLs |
+| Fonts | Google Fonts | Cinzel, DM Sans, Space Grotesk |
+
+---
+
+## Project structure
+
+```text
+myportfolio/
+├── index.html              Public portfolio page
+├── styles.css              All public styles + responsive rules
+├── script.js               Theme, menu, typing, scroll effects, contact form
+│
+├── admin.html              Private admin page (login + dashboard)
+├── admin.css               Admin-only styles (reuses tokens from styles.css)
+├── admin.js                Supabase auth, inbox, profile, password change
+│
+├── supabase-config.js      Project URL, anon key, admin email, login username
+├── supabase/
+│   └── schema.sql          Tables, RLS policies, functions, trigger
+│
+├── docs/
+│   └── preview.jpg         Screenshot used in this README
+│
+├── vercel.json             Clean URLs + security headers
+├── robots.txt              Keeps /admin out of search engines
+├── .gitignore              OS/editor noise
+└── README.md               This file
+```
+
+> **Deployable folder:** the contents of this folder are the website. Push **this** folder to
+> GitHub — not its parent directory.
+
+---
+
+## Run it locally
+
+You can preview the design by double-clicking `index.html`.
+
+For the contact form, login and admin dashboard, run a tiny local server (Node.js is enough —
+no packages are installed):
+
+```powershell
+# from this folder
+npx serve .
+```
+
+Then open the address it prints (usually `http://localhost:3000`).
+
+Other options:
+
+```powershell
+python -m http.server 5173
+# or, with Node 18+
+npx http-server . -p 5173
+```
+
+> Opening `admin.html` directly from disk may block the Supabase library in some browsers.
+> A local server avoids that.
+
+---
+
+## Adding a project
+
+Projects live in **`index.html`**. Each project is one `<article class="project-card">`
+block. Adding a project means copying that block and editing the text — no JavaScript or
+database changes are needed.
+
+### Where to add it
+
+1. Open `index.html`.
+2. Search for this comment:
+
+   ```html
+   <!-- ================= PROJECTS ================= -->
+   ```
+
+3. Inside that section you will find `<div class="projects__grid">`.
+4. Look for the comment:
+
+   ```html
+   <!-- Add the next project right here (copy the article above). -->
+   ```
+
+5. Paste your new card **above** that comment.
+
+### Copy-paste template
+
+Copy the existing card, or use this template and replace the highlighted parts:
+
+```html
+<article class="project-card reveal">
+  <div class="project-card__top">
+    <span class="project-card__num">02</span>
+    <span class="project-card__status">Live</span>
+  </div>
+
+  <h3 class="project-card__title">Project name</h3>
+
+  <p class="project-card__desc">
+    One or two sentences about what the project does and what you learned
+    while building it.
+  </p>
+
+  <ul class="project-card__tags">
+    <li>HTML</li>
+    <li>CSS</li>
+    <li>JavaScript</li>
+  </ul>
+
+  <div class="project-card__links">
+    <a href="https://your-live-demo.com" target="_blank" rel="noopener noreferrer">Live demo ↗</a>
+    <a href="https://github.com/basavarajrahutar2007/your-repo" target="_blank" rel="noopener noreferrer">Source code ↗</a>
+  </div>
+</article>
+```
+
+### What each part means
+
+| Part | What to change |
 | --- | --- |
-| `index.html` | The public portfolio |
-| `styles.css` | Public design + responsive rules |
-| `script.js` | Theme, mobile menu, typing effect, contact form |
-| `admin.html` | Private admin page (login + inbox) |
-| `admin.css` | Admin page design |
-| `admin.js` | Login, messages, profile, password change |
-| `supabase-config.js` | Your Supabase URL + public anon key |
-| `supabase/schema.sql` | Database tables, security rules, login helper |
-| `vercel.json` | Clean URLs + security headers |
-| `robots.txt` | Keeps search engines out of `/admin` |
-| `.gitignore` | Keeps OS junk out of Git |
+| `project-card__num` | Display number: `02`, `03`, `04`… (cosmetic only) |
+| `project-card__status` | `Live`, `In progress`, `Open source` or `Archived` |
+| `project-card__title` | The project name |
+| `project-card__desc` | 1–2 clear sentences. Say what it does, not just “a website” |
+| `project-card__tags` | One `<li>` per technology; 3–6 tags works best |
+| `project-card__links` | Live demo and/or source code. Delete a line if it does not exist |
 
-> **Important:** the deployable folder is this folder
-> (`C:\Users\Basav\OneDrive\Desktop\my\myportfolio`). Push **this** folder's contents
-> to GitHub, not its parent folder.
+### Tips
 
----
+- Keep descriptions short — two lines reads better than two paragraphs.
+- Add the **live demo** first, then the source code. Recruiters click the demo.
+- If you do not have a hosted demo, link the GitHub repository only.
+- Renumbering is optional; the number is just a label.
+- Do not rename the CSS classes — they control layout and colours.
+- The **Projects** link in the navigation menu already points to `#projects`; it works as
+  soon as cards exist.
 
-## 2. Create the Supabase project (5 minutes)
+### Removing a project
 
-1. Go to <https://supabase.com> and sign in.
-2. Click **New project**.
-   - Name: `portfolio`
-   - Database password: choose a strong database password and save it somewhere safe.
-   - Region: choose the closest to you (for India, **Mumbai / ap-south-1** or **Singapore**).
-3. Wait for the project to finish provisioning.
+Delete the whole `<article class="project-card"> … </article>` block (from the opening tag
+to its closing tag). Nothing else needs to change.
 
 ---
 
-## 3. Run the database schema
+## Editing other content
 
-1. In the Supabase dashboard, open **SQL Editor** (left sidebar).
-2. Click **New query**.
-3. Open `supabase/schema.sql` from this folder, copy **everything**, paste it into the editor.
-4. Click **Run** (or press `Ctrl+Enter`).
-5. It should finish without errors. This creates:
-   - `messages` — the contact-form inbox
-   - `admin_profiles` — your username
-   - `admins` — the allow-list of admin emails
-   - `is_admin()` and `get_login_email()` — security helpers
-   - all Row Level Security policies
+Everything is in plain HTML/CSS/JS. Use this map:
 
-> The SQL is safe to run again later.
+| What you want to change | File and place |
+| --- | --- |
+| Hero name, headline, description | `index.html` → `<!-- ================= HERO ================= -->` |
+| Typing roles (“Aspiring Web Developer”, …) | `script.js` → `var roles = [...]` |
+| About text and quick facts | `index.html` → `<!-- ================= ABOUT ================= -->` |
+| Journey timeline | `index.html` → `<!-- ================= JOURNEY ================= -->` |
+| Skills cards and levels | `index.html` → `<!-- ================= SKILLS ================= -->` |
+| Projects | `index.html` → `<!-- ================= PROJECTS ================= -->` |
+| Contact text, email, WhatsApp | `index.html` → `<!-- ================= CONTACT ================= -->` |
+| Social links (GitHub, LinkedIn, email) | `index.html` → search `github.com/basavarajrahutar2007` |
+| Colours and fonts | `styles.css` → `:root { ... }` at the top |
+| Contact form email fallback | `index.html` → form `action="https://formsubmit.co/..."` and `script.js` → `FORM_ENDPOINT` |
+| Admin email / backup username | `supabase-config.js` → `adminEmail`, `loginUsername` |
+
+Section numbers (`01 / About`, `02 / Journey`, …) are written by hand. If you insert a new
+section, update the numbers and add a matching `<a class="nav-link" href="#your-id">` link
+in the navbar.
 
 ---
 
-## 4. Create your admin user
+## Backend setup (Supabase)
 
-1. Open **Authentication → Users**.
-2. Click **Add user → Create new user**.
-3. Use exactly:
+You only do this once. It takes about 10 minutes.
+
+### 1. Create the project
+
+1. Sign in at <https://supabase.com> → **New project**.
+2. Name it `portfolio`, choose the closest region (Mumbai / Singapore for India), and save
+   the database password somewhere safe.
+3. Wait for provisioning to finish.
+
+### 2. Run the schema
+
+1. Open **SQL Editor → New query**.
+2. Copy **all** of `supabase/schema.sql` and paste it in.
+3. Click **Run**. It should end with “Success. No rows returned”.
+
+This creates:
+
+- `public.messages` — the contact-form inbox
+- `public.admin_profiles` — username and display name
+- `public.admins` — the allow-list of administrator emails
+- `public.is_admin()` and `public.get_login_email()` — security helpers
+- Row Level Security policies and a trigger that creates a profile for each new auth user
+
+The script is safe to run again.
+
+### 3. Create the admin user
+
+1. Go to **Authentication → Users → Add user → Create new user**.
+2. Enter:
 
    - **Email:** `basavarajrahutar@gmail.com`
-   - **Password:** the password you chose (the one from our chat)
-   - Turn **Auto Confirm User** ON (or confirm the email afterwards from the user menu).
+   - **Password:** a strong password that you keep private
+   - **Auto Confirm User:** ON
 
-4. Click **Create user**.
+3. Click **Create user**.
 
-If the dashboard does not show an "Auto Confirm User" switch, create the user and then
-open the three-dot menu next to the user → **Confirm email**.
+If you do not see the auto-confirm switch, open the user's `⋮` menu afterwards and choose
+**Confirm email**.
 
-### Give the user the username "Basavaraj"
+> Supabase Auth signs in with an email internally. The login form also accepts the username
+> **Basavaraj** and maps it to this email behind the scenes.
 
-The database trigger creates your profile from the email, so its username would
-temporarily be `basavarajrahutar`. Run this once in **SQL Editor → New query**:
+### 4. Give the user the username “Basavaraj”
+
+Run this once in **SQL Editor** (the trigger names the profile after the email, so this
+renames it):
 
 ```sql
 update public.admin_profiles
@@ -90,317 +338,45 @@ where id = (
 );
 ```
 
-Now the username **Basavaraj** (typed in any capitalisation) works on its own.
+### 5. Turn off public sign-ups
 
-### If you get "not on the administrator list"
+**Authentication → Sign In / Providers → Email**:
 
-Signing in and being sent straight back out means the `public.admins`
-allow-list does not contain your auth user's email. This happens if the user
-was created with a slightly different email (for example `rahutar` instead of
-`rahatar`). Run this in **SQL Editor**, replacing the email with the exact one
-shown in **Authentication → Users**:
+- Keep **Enable Email provider** ON.
+- Turn **Allow new users to sign up** OFF.
+- Save.
 
-```sql
--- 1. See every auth user and its email
-select id, email, email_confirmed_at
-from auth.users
-order by created_at;
+The `admins` allow-list is a second safety layer: even if an account is created, it cannot
+read messages unless its email is in `public.admins`.
 
--- 2. Allow that email in, and give it the username
-insert into public.admins (email)
-values ('basavarajrahutar@gmail.com')   -- <-- your exact auth email
-on conflict (email) do nothing;
+### 6. Connect the site
 
-insert into public.admin_profiles (id, username, display_name)
-select id, 'basavaraj', 'Basavaraj'
-from auth.users
-where lower(email) = lower('basavarajrahutar@gmail.com')  -- <-- same email
-on conflict (id) do update
-  set username = excluded.username,
-      display_name = excluded.display_name,
-      updated_at = now();
-```
-
-You must keep the **same email in both places**. The username only decides what
-you type on the login screen; `public.admins` decides who can read the inbox.
-
-> **Why the email?** Supabase Auth signs in with an email internally.
-> The admin page lets you type the username **Basavaraj**, and it maps it to this email
-> automatically. You never type the email on a normal day.
-
----
-
-## 5. Turn off public sign-ups (very important)
-
-If sign-ups stay on, other people could create accounts.
-
-1. Go to **Authentication → Sign In / Providers → Email**.
-2. Keep **Enable Email provider** ON.
-3. Turn **Allow new users to sign up** OFF.
-4. Save.
-
-The SQL also adds a second safety layer (`public.admins`): even if a sign-up slips through,
-that account cannot read your messages, and the admin page signs it out.
-
----
-
-## 6. Connect the site to Supabase
-
-1. In Supabase, open **Project Settings → API** (or **API Keys**).
-2. Copy:
-   - **Project URL** — looks like `https://abcdefghijklmnop.supabase.co`
-   - **anon / public** key — a long `eyJ...` value.
-     (Newer dashboards call this the **Publishable key**, `sb_publishable_...`.
-     Either one works with this project.)
-3. Open `supabase-config.js` and replace the two placeholders:
+1. Supabase → **Project Settings → API**.
+2. Copy the **Project URL** and the **anon / publishable** key.
+3. Paste them into `supabase-config.js`:
 
 ```js
 window.BR_SUPABASE = {
-  url: "https://abcdefghijklmnop.supabase.co",
-  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
+  url: "https://YOUR-PROJECT-REF.supabase.co",
+  anonKey: "YOUR-ANON-PUBLIC-KEY",
   adminEmail: "basavarajrahutar@gmail.com",
   loginUsername: "basavaraj",
   siteUrl: ""
 };
 ```
 
-4. Save the file.
-5. Push to GitHub (section 9) so Vercel rebuilds.
+The anon key is designed to be public. **Never** put the `service_role` / secret key in this
+project.
 
-### Is the anon key safe in a public repo?
+### 7. Test
 
-**Yes.** The anon/publishable key is designed to be public. It is not a password.
-Your data is protected by the Row Level Security policies in `schema.sql`.
+1. Open the site in a **private window** (so you are signed out).
+2. Send a message from the contact form.
+3. Open `/admin`, sign in, and confirm it appears.
 
-**Never** put the `service_role` / secret key in this project. That key bypasses all security.
+### If something is still missing: one-shot repair
 
----
-
-## 7. Test locally before deploying
-
-**Easiest:** double-click `index.html` to view the public site, and open `admin.html`
-for the admin page.
-
-If your browser blocks the Supabase library from a `file://` page, run a tiny local server
-(Node.js is already installed on your PC):
-
-```powershell
-cd "C:\Users\Basav\OneDrive\Desktop\my\myportfolio"
-npx serve .
-```
-
-Then open the address it prints (usually `http://localhost:3000`).
-
-### Test checklist
-
-- [ ] The public page opens on your phone; no sideways scrolling.
-- [ ] The theme button works.
-- [ ] The mobile menu opens and closes.
-- [ ] Send a test message from the contact form.
-- [ ] Open `admin.html`. Sign in with **Basavaraj** and your password.
-- [ ] The test message appears in the inbox (unread).
-- [ ] Open it, mark it unread, mark it read, delete it.
-- [ ] In **Account**, change the password.
-- [ ] Sign out and sign in with the new password.
-
----
-
-## 8. How it works
-
-### When a visitor uses the contact form
-
-```
-Visitor's browser
-   │  fills the form
-   ▼
-script.js  ──►  Supabase  ──►  public.messages  (INSERT only)
-   │
-   └── if Supabase is not configured / unreachable
-          └── FormSubmit  ──►  your email inbox
-```
-
-- The public site can **only insert** into `messages`. It cannot read it.
-- Row Level Security enforces this even if someone calls the API directly.
-- The form still works without JavaScript through the `action="https://formsubmit.co/..."` fallback.
-
-### When you sign in
-
-```
-admin.html
-   │  username "Basavaraj"
-   ▼
-admin.js → RPC get_login_email("basavaraj")
-   │            └── looks up the email in admin_profiles
-   ▼
-Supabase Auth signInWithPassword(email, password)
-   │
-   ▼
-JWT session stored in the browser
-   │
-   ▼
-SELECT messages  ──►  RLS checks is_admin()
-                       (JWT email must be in public.admins)
-```
-
-- `admin_profiles` stores your username and display name.
-- `get_login_email()` is a `SECURITY DEFINER` function: it can read the email mapping
-  without exposing the `admin_profiles` table to visitors.
-- `is_admin()` checks the email inside your signed-in JWT against `public.admins`.
-- If the JWT is missing/expired, supabase-js refreshes it automatically.
-
-### Changing your password
-
-The Account form:
-
-1. Re-checks your **current** password with `signInWithPassword`.
-2. Calls `auth.updateUser({ password })`.
-3. Signs out your other devices (`scope: 'others'`) but keeps this one signed in.
-
-The new password is stored by Supabase Auth as a secure hash — never in this repo.
-
----
-
-## 9. Deploy with GitHub + Vercel
-
-Your local folder is already a Git repository with this remote:
-
-```
-https://github.com/basavarajrahutar2007/portfolio.git
-```
-
-**Git is not installed on this PC**, so use **GitHub Desktop** (free):
-
-1. Download and install **GitHub Desktop**: <https://desktop.github.com>
-2. Sign in with the GitHub account that owns the repository.
-3. **File → Add local repository…**
-4. Choose:
-   `C:\Users\Basav\OneDrive\Desktop\my\myportfolio`
-5. GitHub Desktop shows the changed files.
-6. Commit with a message such as:
-   `Add Supabase backend, admin panel and mobile fixes`
-7. Click **Push origin**.
-
-If GitHub Desktop says the repository cannot be found, check
-**Repository → Repository settings → Remote** and make sure it is
-`https://github.com/basavarajrahutar2007/portfolio.git`.
-If that repository does not exist on GitHub yet, create it first (name: `portfolio`).
-
-### Vercel
-
-You said Vercel is already connected to this GitHub repository.
-
-1. Open your Vercel project → **Settings → General**.
-2. Framework Preset: **Other**.
-3. Build Command: **leave empty**.
-4. Output Directory: **leave empty** (or `.`).
-5. Install Command: **leave empty**.
-6. Root Directory: **`./`**.
-7. Push the commit (step 7 above). Vercel deploys automatically.
-
-After the deployment finishes:
-
-- Public site: `https://your-project.vercel.app`
-- Admin page: `https://your-project.vercel.app/admin`
-
-`vercel.json` enables clean URLs (`/admin` instead of `/admin.html`) and adds
-safe security headers. The admin page is also marked `noindex`, so Google will
-not list it.
-
-### Share it
-
-Send `https://your-project.vercel.app` to friends. Do **not** send `/admin`;
-that page is only for you. (Anyone who finds it still needs your password.)
-
----
-
-## 10. Daily use
-
-### Read messages
-
-Open `https://your-project.vercel.app/admin` and sign in.
-
-- Unread messages have a gold left border.
-- **Read message** expands the full text (it marks the message as read).
-- **Reply** opens your email app with the visitor's address.
-- **Delete** removes it permanently.
-- **Mark all as read** clears the unread counter.
-- **Unread only** filters the list.
-
-### Change your password
-
-**Admin → Account → Change password.**
-
-Enter the current password, then the new one twice. Use at least 8 characters.
-After saving, the new password is active immediately.
-
-### Change your username
-
-**Admin → Account → Profile.** The username is lowercase letters, numbers,
-`.`, `_` or `-`, 3–32 characters.
-
-> `supabase-config.js` keeps `loginUsername: "basavaraj"` as a backup so you can
-> never lock yourself out. If you rename your username and want the old one to stop
-> working, change `loginUsername` in that file to the new name (or `""`) and redeploy.
-
-### Forgot your password?
-
-Use **Supabase → Authentication → Users → (your user) → Reset password /
-Send recovery**. Supabase will email the address on the account.
-
-If email delivery is unavailable, you can delete the user and create it again with a
-new password. Your messages are **not** deleted (they are not linked to the auth user),
-and the profile is recreated automatically on the next login.
-
----
-
-## 11. Troubleshooting
-
-| Problem | Fix |
-| --- | --- |
-| Admin page says "Connect Supabase" | `supabase-config.js` still has the placeholders. Paste the URL and anon key. |
-| "Could not reach Supabase" | Check the Project URL. Disable ad-blockers/VPN for `*.supabase.co`. |
-| "Wrong username or password" | Use the email `basavarajrahutar@gmail.com` instead of the username to test. Check the user exists and is confirmed. |
-| "This account is not on the administrator list" | Login worked, but the `public.admins` table does not contain your auth user's exact email. Run the SQL in section 4 ("Give the user the username") and the snippet below. |
-| "This account is not confirmed" | Authentication → Users → user menu → **Confirm email**. |
-| "The database tables are missing" | Run `supabase/schema.sql` again in the SQL Editor. |
-| Contact form shows an email link | Supabase insert failed. Check the schema, the policies, and the browser console. The message may still have arrived by FormSubmit. |
-| Messages from visitors don't appear, but your own do | You submit while signed in (`authenticated`); visitors are `anon`. Run `grant insert on public.messages to anon;` and `grant usage, select on all sequences in schema public to anon, authenticated;` (see README troubleshooting, "anonymous insert"). |
-| "new row violates row-level security policy" | Re-run `supabase/schema.sql`; the insert policy is missing or `is_read` was sent by an old cached JS file. Hard-refresh with `Ctrl+F5`. |
-| "permission denied for function is_admin" | Re-run the grants at the end of `schema.sql`. |
-| `/admin` shows 404 on Vercel | Make sure `admin.html` was pushed. `cleanUrls` is already enabled. |
-| CSS looks fine locally but broken on Vercel | File names are lowercase and must match exactly (Linux is case-sensitive). |
-| Old config still used after editing | Hard-refresh (`Ctrl+F5`), or wait for the Vercel deployment to finish. |
-
-### Repair: visitors cannot submit the form
-
-Symptom: your own test messages appear in the inbox, but messages from friends
-do not. Your browser is signed in as the admin (`authenticated`), while friends
-are anonymous visitors (`anon`). If the `anon` grant is missing, their inserts
-are rejected with `42501 permission denied for table messages`.
-
-Run this once in **SQL Editor**:
-
-```sql
-grant usage on schema public to anon, authenticated;
-grant insert on public.messages to anon;
-grant usage, select on all sequences in schema public to anon, authenticated;
-
-drop policy if exists "Anyone can send a message" on public.messages;
-create policy "Anyone can send a message"
-  on public.messages
-  for insert
-  to anon, authenticated
-  with check (is_read = false);
-
-notify pgrst, 'reload schema';
-```
-
-Test from a private/incognito window (so you are signed out) — the form should
-now save and the message should appear in the inbox.
-
-### One-shot repair (recommended if anything is still off)
-
-This safe-to-re-run script fixes all four common setup gaps at once:
+These are the four most common setup gaps. Safe to re-run:
 
 ```sql
 -- 1. Anonymous visitors may INSERT (but not read) messages
@@ -415,7 +391,7 @@ create policy "Anyone can send a message"
   to anon, authenticated
   with check (is_read = false);
 
--- 2. Make your FIRST auth user the administrator, with username "basavaraj"
+-- 2. Make the first auth user an administrator
 insert into public.admins (email)
 select email from auth.users order by created_at asc limit 1
 on conflict (email) do nothing;
@@ -433,82 +409,209 @@ alter table public.messages drop constraint if exists messages_email_shape;
 alter table public.messages add constraint messages_email_shape
   check (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]{2,}$');
 
--- 4. Delete my automated diagnostic rows
-delete from public.messages
-where email in ('anontest@example.com', 'finaltest@gmail.com')
-   or name ilike 'Rapid test%';
-
 notify pgrst, 'reload schema';
 ```
 
-If your account is not the oldest auth user (for example, you created a test
-account first), replace the two `select email from auth.users order by created_at asc limit 1`
-lines with `select email from auth.users where email = 'your@email.com'`.
-
-Verify afterwards:
+Verify it worked:
 
 ```sql
 select email from public.admins;
 select username from public.admin_profiles;
-select email from auth.users;
+select id, email from auth.users;
 ```
 
-### Why did messages arrive only sometimes?
-
-The form has two delivery paths: the **inbox** (Supabase) and an **email
-fallback** (FormSubmit). An older version showed the same “message received”
-text for both, so a message delivered by email looked like it had vanished.
-The page now:
-
-1. Retries the Supabase save once on a flaky connection.
-2. Only falls back to email if the retry also fails.
-3. Tells the visitor which path was used (“in my inbox” vs “emailed to me”).
-
-Other causes of intermittent delivery, now fixed:
-
-- **Stale cached JavaScript** from an earlier deployment — hard-refresh the
-  live site with `Ctrl+F5` (or `Cmd+Shift+R` on Mac) after every push.
-- **Spam trap autofill** — the hidden field was renamed to a random name so
-  mobile autofill cannot fill it and silently discard a real message.
-- **Anonymous permission** — the visitor role now has `INSERT` and the correct
-  policy (step 1 above).
-
-### Email checking: what “real email” means
-
-The form now rejects malformed addresses, disposable inboxes
-(mailinator, 10minutemail, yopmail…), example test domains, and common
-misspellings (`gmial.com`, `gmail.con`, `yahoo.co`…). It also asks public DNS
-whether the domain has mail servers, so `name@gmial.com` or `name@fake.xyz`
-cannot slip through.
-
-One honest limitation: **no website can prove a specific mailbox exists**
-without sending it a confirmation link. The DNS check proves the *domain*
-accepts mail. If you want true mailbox verification, add a double opt-in
-confirmation email — tell me and I can wire that up.
+You should see your email in `admins`, `basavaraj` in `admin_profiles`, and your user in
+`auth.users`.
 
 ---
 
-## 12. Customising
+## Admin panel guide
 
-- **Text / links / social URLs:** `index.html`.
-- **Colours and fonts:** the `:root` variables at the top of `styles.css`.
-- **Admin email allow-list:** `public.admins` (SQL) **and** `adminEmail` in `supabase-config.js`.
-- **Contact form email fallback:** the `action="https://formsubmit.co/..."` in `index.html`
-  and `FORM_ENDPOINT` in `script.js`.
-- **Backup login username:** `loginUsername` in `supabase-config.js`.
+Open `/admin` (or `admin.html` locally) and sign in with **Basavaraj** and your password.
+
+### Messages
+
+- **Unread** messages have a gold left border and a filled dot.
+- **Read message** expands the full text and marks it read.
+- **Mark read / Mark unread** toggles the state without opening it.
+- **Unread only** filters the list.
+- **Mark all as read** clears the unread counter.
+- **Delete** removes the message permanently (with a confirmation).
+- **Refresh** reloads the inbox.
+
+### Account
+
+- **Profile:** change your username and display name. The username is what you type on the
+  login screen; changing it does **not** change the email.
+- **Change password:** enter the current password, then the new one twice (8+ characters).
+  The page re-checks the current password first, then signs out your other devices.
+
+### Forgot the password?
+
+Use **Supabase → Authentication → Users → (your user) → Reset password / Send recovery**.
+Supabase emails the address on the account. If email delivery is unavailable, delete the user
+and create it again; your messages are not linked to the auth user.
 
 ---
 
-## 13. Final checklist
+## How email validation works
 
-- [ ] Supabase project created
-- [ ] `supabase/schema.sql` run successfully
-- [ ] Admin user created with `basavarajrahutar@gmail.com` + your password, and confirmed
-- [ ] Public sign-ups turned off
-- [ ] Project URL + anon key pasted into `supabase-config.js`
-- [ ] Files pushed to GitHub
-- [ ] Vercel deployment successful
-- [ ] Public site opens on a phone
-- [ ] Contact form inserts a message
-- [ ] `/admin` login works
-- [ ] Password changed to your own new one
+The contact form tries hard to accept only real-looking addresses:
+
+1. **Format check** — valid `name@domain.tld` structure.
+2. **Typo hints** — `gmial.com`, `gmail.con`, `yaho.com`, `hotmal.com` and similar common
+   mistakes are caught with a “Did you mean…?” message.
+3. **Disposable inboxes** — mailinator, 10minutemail, yopmail, guerrillamail and similar
+   temporary services are rejected.
+4. **DNS check** — asks Google's public DNS whether the domain has mail servers (MX) or an
+   address record. `someone@fake.xyz` fails here.
+5. **Database check** — a Postgres constraint rejects malformed addresses even if someone
+   calls the API directly.
+
+**One honest limitation:** no website can prove that a *specific mailbox* exists without
+sending it a confirmation link. The DNS check proves the **domain** accepts mail. If you want
+true mailbox verification, a double opt-in confirmation email would be the next step.
+
+If the DNS service is blocked or offline, the form **fails open** and still sends the
+message — it does not punish a real visitor for a network problem.
+
+---
+
+## Security model
+
+```text
+Visitor (anon role)
+  └── INSERT into messages       ✅ allowed
+  └── SELECT / UPDATE / DELETE   ❌ blocked by RLS and grants
+
+Admin (authenticated role + email in public.admins)
+  └── SELECT / UPDATE / DELETE   ✅ allowed
+  └── is_admin()                 ✅ true
+
+Stranger with a self-created account
+  └── is_admin()                 ❌ false
+  └── inbox access               ❌ blocked
+  └── admin page signs them out
+```
+
+- The public site never receives the service-role key.
+- The admin email is checked inside the signed-in JWT (`auth.jwt() ->> 'email'`).
+- `get_login_email()` is a `SECURITY DEFINER` function, so visitors can look up their login
+  email without being able to read the profiles table.
+- Sign-ups are disabled in Supabase Auth.
+
+---
+
+## Deploy to Vercel
+
+The repository is connected to Vercel; pushing to `main` deploys automatically.
+
+### Push with GitHub Desktop (no Git CLI needed)
+
+1. Install [GitHub Desktop](https://desktop.github.com) and sign in.
+2. **File → Add local repository…** → choose this folder.
+3. Review the changes, write a commit message, and click **Commit to main**.
+4. Click **Push origin**.
+
+### Vercel settings
+
+1. Open the Vercel project → **Settings → General**.
+2. Framework Preset: **Other**.
+3. Build Command: **empty**.
+4. Output Directory: **empty** (or `.`).
+5. Install Command: **empty**.
+6. Root Directory: `./`.
+
+After deployment:
+
+- Public site: <https://portfolio-nine-blue-fyavjss07g.vercel.app>
+- Admin: <https://portfolio-nine-blue-fyavjss07g.vercel.app/admin>
+- `vercel.json` adds clean URLs and security headers, and marks `/admin` as `noindex`.
+
+Vercel invalidates its cache on every new deployment, so a hard-refresh (`Ctrl+F5`) is only
+needed if your browser kept an old copy.
+
+### Custom domain (optional)
+
+Vercel → **Settings → Domains** → add your domain and follow the DNS instructions.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Admin page says “Connect Supabase” | `supabase-config.js` still has placeholders. Paste the URL and anon key. |
+| “Could not reach Supabase” | Check the Project URL; disable VPN/ad-blockers for `*.supabase.co`. |
+| “Wrong username or password” | Try the email `basavarajrahutar@gmail.com`. Make sure the user exists and is confirmed. |
+| “This account is not on the administrator list” | Add the exact auth email to `public.admins` (run the one-shot repair above). |
+| “Email not confirmed” | Authentication → Users → `⋮` → **Confirm email**. |
+| Your own messages appear, visitors' do not | You are signed in as `authenticated`; visitors are `anon`. Run the grants in the one-shot repair. |
+| “Permission denied for table messages” | The `anon` role lacks `INSERT`. Run the one-shot repair. |
+| “The database tables are missing” | Run `supabase/schema.sql` in the SQL Editor. |
+| “A database function is missing” | Re-run `supabase/schema.sql` (it uses `create or replace`). |
+| “new row violates row-level security policy” | Re-run the insert policy; hard-refresh the site (`Ctrl+F5`) to drop old cached JS. |
+| “permission denied for function is_admin” | Re-run the grants at the end of `schema.sql`. |
+| `/admin` returns 404 on Vercel | Make sure `admin.html` was pushed. Clean URLs are enabled in `vercel.json`. |
+| CSS looks wrong on Vercel | File names are case-sensitive on Linux. Keep them lowercase. |
+| Changes do not appear | Wait for the Vercel deployment, then hard-refresh (`Ctrl+F5`). |
+| Form says “emailed to me” | Supabase was unreachable, so the fallback email path was used. Check the inbox and the Supabase status. |
+| “That email address cannot receive mail” | The visitor's domain has no MX/A record (typo or fake domain). That is intentional. |
+
+---
+
+## Customising
+
+- **Colours and fonts:** `styles.css` → `:root` variables (and the `[data-theme="light"]`
+  block).
+- **Footer / contact details:** `index.html` → footer and contact sections.
+- **Project cards:** see [Adding a project](#adding-a-project).
+- **Admin email allow-list:** `public.admins` in Supabase **and** `adminEmail` in
+  `supabase-config.js`.
+- **Backup login username:** `loginUsername` in `supabase-config.js` (keeps you from locking
+  yourself out after a rename).
+- **Email fallback address:** the form `action` in `index.html` and `FORM_ENDPOINT` in
+  `script.js`.
+- **Favicon:** the inline SVG data URI in the `<head>` of `index.html` and `admin.html`.
+
+---
+
+## Roadmap
+
+- [ ] Move project cards to a small `projects.js` data array (easier once there are 10+).
+- [ ] Optional project screenshots inside each card.
+- [ ] Optional double opt-in email verification for the contact form.
+- [ ] More sections as the journey grows (certifications, blog, resume download).
+
+---
+
+## License
+
+This is a personal portfolio. The **content, photographs and personal information** belong to
+Basavaraj Rahutar. Please do not reuse the personal content as your own. The general layout
+and code are shared for learning — a credit or link back is appreciated.
+
+---
+
+## Contact
+
+- **Email:** [basavarajrahutar@gmail.com](mailto:basavarajrahutar@gmail.com)
+- **GitHub:** [@basavarajrahutar2007](https://github.com/basavarajrahutar2007)
+- **LinkedIn:** [Basavaraj Rahutar](https://www.linkedin.com/in/basavaraj-rahutar-a938463b2/)
+
+---
+
+## Before-publish checklist
+
+- [x] Live site URL at the top of this README points to the real Vercel domain.
+- [ ] `supabase-config.js` has the real **Project URL** and **anon key**.
+- [ ] `supabase/schema.sql` has been run successfully.
+- [ ] Admin user exists, is **confirmed**, and its email is in `public.admins`.
+- [ ] Username is set to `basavaraj` (step 4).
+- [ ] Public sign-ups are **OFF**.
+- [ ] Password has been changed from the initial one.
+- [ ] Files pushed to GitHub; Vercel deployment is green.
+- [ ] The live site shows the **Projects** section (proof the newest build is deployed).
+- [ ] Contact form tested from a **private window**.
+- [ ] `/admin` login tested.
+- [ ] Site checked on a phone: no sideways scrolling.
